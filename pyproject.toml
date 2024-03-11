@@ -1,0 +1,11 @@
+[project]
+name = "holo-rust-packaging-tools"
+version = "0.1.0"
+authors = [
+   {name="Edmund Smith", email="edmund.smith@collabora.com"},
+]
+description = "Packaging tools for Rust in Holo"
+
+[project.scripts]
+holo-vendor-rust-sources = "holo_rust.vendor_sources:main"
+holo-make-rust-pkgbuild = "holo_rust.make_pkgbuild:main"
