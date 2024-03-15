@@ -332,6 +332,13 @@ def process_crate(target, fp, verbose=True):
 
 
 def main():
+    """Entry point for this module
+
+    We intend this to be run as a script but the pythonic way to
+    package scripts now seems to be to allow setuptools to generate a
+    hook script that calls out to a module function, and keep all the
+    real code in site-packages.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "-q",

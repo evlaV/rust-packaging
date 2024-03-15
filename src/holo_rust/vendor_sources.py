@@ -63,11 +63,61 @@ def copy_and_checksum_tree(srcdir, destdir):
     return cksums
 
 
-def vendor_crate(src, tgt, crate_sha256s):
+def substitute_line(line, ws_data):
+    """Replace workspace data in a line of the toml file.
+
+    This performs replacement on a single line of the manifest; if
+    this line happens to be of the form
+       <key>.workspace = true
+    then we'll overwrite it with <key> = <ws_data[key]>.
+
+    See substitute_workspace_data() for the details.
+
+    """
+    parts = line.split("=", maxsplit=2)
+    if len(parts) != 2:
+        return line
+
+    key = parts[0].strip()
+    value_parts = parts[1].lstrip().split("#", maxsplit=2)
+    value = value_parts[0].rstrip()
+    if not key.endswith(".workspace") or value != "true":
+        return line
+
+    base = key[: -len(".workspace")]
+    tail = f"#{value_parts[1]}" if len(value_parts) > 1 else "\n"
+    new_line = f"{base} = {ws_data[base]!r} {tail}"
+    return new_line
+
+
+def substitute_workspace_data(manifest, ws_data):
+    """Replace workspace data inside a nested Cargo.toml file
+
+    cargo supports defining some values at the workspace level which
+    can then be re-used inside nested packages. When we vendor, we
+    have to create self-contained packages, so we need to substitute
+    these values. We don't have a built-in toml writer in python yet,
+    so it's safest to do this at a low level, line by line.
+
+    """
+    new_lines = []
+    with open(manifest, "r", encoding="utf-8") as fp:
+        for line in fp.readlines():
+            new_lines.append(substitute_line(line, ws_data))
+
+    with open(manifest, "w", encoding="utf-8") as fp:
+        for line in new_lines:
+            fp.write(line)
+
+
+def vendor_crate(src, tgt, crate_sha256s, ws_data):
     """Copy a crate to a vendored location, adding checksums"""
+
+    substitute_workspace_data(os.path.join(src, "Cargo.toml"), ws_data)
 
     with open(os.path.join(src, "Cargo.toml"), "rb") as fp:
         manifest = tomllib.load(fp)
+
     name = manifest["package"]["name"]
     version = manifest["package"]["version"]
 
@@ -83,6 +133,22 @@ def vendor_crate(src, tgt, crate_sha256s):
             ),
             file=fp,
         )
+
+
+def find_manifests(path):
+    """Find the top-level Cargo.toml files in the given directory
+
+    When we expand archives, we don't know their directory structure.
+    It's safest to assume only that each project directory contains a
+    Cargo.toml at its root. We'll locate nested projects in the
+    workspaces subsequently.
+    """
+    res = []
+    for root, dirs, files in os.walk(path):
+        if "Cargo.toml" in files:
+            res.append((os.path.join(root, "Cargo.toml"), {}))
+            dirs.clear()
+    return res
 
 
 def explode_tarfile(tarfile, outdir, crate_sha256s):
@@ -107,35 +173,37 @@ def explode_tarfile(tarfile, outdir, crate_sha256s):
     with tempfile.TemporaryDirectory() as td:
         subprocess.check_call(["tar", "xf", os.path.realpath(tarfile)], cwd=td)
 
-        tomls = []
-        for root, dirs, files in os.walk(td):
-            if "Cargo.toml" in files:
-                tomls.append(os.path.join(root, "Cargo.toml"))
-                dirs.clear()
-
+        tomls = find_manifests(td)
         projs = []
         while len(tomls) > 0:
-            toml = tomls.pop(0)
+            toml, ws_data = tomls.pop(0)
             with open(toml, "rb") as fp:
                 manifest = tomllib.load(fp)
 
             if "workspace" in manifest:
+                workspace_data = {}
+
+                if "package" in manifest["workspace"]:
+                    workspace_data = manifest["workspace"]["package"]
+
                 for proj in manifest["workspace"].get("members", []):
                     target = os.path.join(os.path.dirname(toml), proj, "Cargo.toml")
+
                     if os.path.exists(target):
-                        tomls.append(target)
+                        tomls.append((target, workspace_data))
             else:
                 p = os.path.dirname(toml)
-                projs.append(p)
+                projs.append((p, ws_data))
 
-        for proj in projs:
+        for proj, ws_data in projs:
             vendor_crate(
                 proj,
                 os.path.join(outdir, os.path.basename(proj)),
                 crate_sha256s,
+                ws_data,
             )
 
-    return [os.path.basename(p) for p in projs]
+    return [os.path.basename(p) for p, _ in projs]
 
 
 def load_crate_checksums(lockfile):
@@ -156,6 +224,13 @@ def load_crate_checksums(lockfile):
 
 
 def main():
+    """Entry point for this module
+
+    We intend this to be run as a script but the pythonic way to
+    package scripts now seems to be to allow setuptools to generate a
+    hook script that calls out to a module function, and keep all the
+    real code in site-packages.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--output-dir",
@@ -178,3 +253,7 @@ def main():
     locks = load_crate_checksums(args.lock_file)
     for arg in args.archive:
         explode_tarfile(arg, args.output_dir, locks)
+
+
+if __name__ == "__main__":
+    main()
