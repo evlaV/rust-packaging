@@ -60,7 +60,7 @@ def get_locked_sources(metadata):
                 entries.append(
                     (
                         f"{name}-{version}.tar.gz",
-                        f"https://crates.io/api/v1/crates/{name}/{version}/download",
+                        f"https://static.crates.io/crates/{name}/{version}/download",
                     )
                 )
                 redirects.add(("crates-io", ()))
