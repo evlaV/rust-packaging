@@ -327,7 +327,7 @@ def process_crate(target, fp, verbose=True):
 
         print_pkgbuild(fp, manifest, sources, shas, redirects)
     except UnhandledSource as e:
-        print(f"Error processing {target}: {e}")
+        print(f"Error processing {target}: {e}", file=sys.stderr)
         sys.exit(1)
 
 
