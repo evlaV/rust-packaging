@@ -350,7 +350,7 @@ def main():
     parser.add_argument("target", help="directory containing crate to process")
     args = parser.parse_args()
 
-    process_crate(args.target, sys.stdout)
+    process_crate(args.target, sys.stdout, args.verbose)
 
 
 if __name__ == "__main__":
