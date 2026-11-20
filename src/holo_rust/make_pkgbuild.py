@@ -269,7 +269,7 @@ prepare() {
 
   mkdir -pv .cargo
 
-  cat << EOF >> .cargo/config.toml
+  cat << EOF > .cargo/config.toml
 """,
         file=fp,
     )
