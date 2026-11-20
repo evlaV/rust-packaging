@@ -300,9 +300,7 @@ build () {
 
 package() {
   cd "$srcdir/$pkgname-$pkgver"
-}
-
-""",
+}""",
         file=fp,
     )
 
