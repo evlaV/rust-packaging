@@ -269,7 +269,7 @@ prepare() {
 
   mkdir -pv .cargo
 
-  cat << EOF >> .cargo/config.toml
+  cat << EOF > .cargo/config.toml
 """,
         file=fp,
     )
@@ -300,9 +300,7 @@ build () {
 
 package() {
   cd "$srcdir/$pkgname-$pkgver"
-}
-
-""",
+}""",
         file=fp,
     )
 
@@ -327,7 +325,7 @@ def process_crate(target, fp, verbose=True):
 
         print_pkgbuild(fp, manifest, sources, shas, redirects)
     except UnhandledSource as e:
-        print(f"Error processing {target}: {e}")
+        print(f"Error processing {target}: {e}", file=sys.stderr)
         sys.exit(1)
 
 
@@ -350,7 +348,7 @@ def main():
     parser.add_argument("target", help="directory containing crate to process")
     args = parser.parse_args()
 
-    process_crate(args.target, sys.stdout)
+    process_crate(args.target, sys.stdout, args.verbose)
 
 
 if __name__ == "__main__":

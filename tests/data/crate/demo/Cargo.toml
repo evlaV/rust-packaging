@@ -1,0 +1,23 @@
+[package]
+name = "demo"
+version = "1.2.3"
+authors = ["Author <author@example.com>"]
+description = "Demo crate for holo-make-rust-pkgbuild tests"
+homepage = "https://example.com/demo"
+repository = "https://github.com/example/demo"
+license = "MIT"
+edition = "2024"
+
+# Each dependency covers a kind of source; see Cargo.lock for the
+# versions and checksums.
+[dependencies]
+# Path crate in the workspace: not a source of the PKGBUILD.
+demo-core = { path = "../demo-core" }
+# Two crates from one git repository and commit: a single source.
+gitdep-a = { git = "https://github.com/example/gitdeps", rev = "1a2b3c4" }
+gitdep-b = { git = "https://github.com/example/gitdeps", rev = "1a2b3c4" }
+# A crate from a second git repository: its own source.
+gitdep-c = { git = "https://github.com/example/otherdeps", rev = "2b3c4d5" }
+# crates.io crates.
+itoa = "1"
+memchr = "2"

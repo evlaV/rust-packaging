@@ -1,6 +1,9 @@
-.PHONY: all build install clean
+.PHONY: all build install check clean
 
 all: build
+
+check:
+	PYTHONPATH=src python -m unittest discover -s tests
 
 build: $(SOURCES)
 	python -m build --wheel --no-isolation
