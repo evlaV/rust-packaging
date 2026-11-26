@@ -141,7 +141,9 @@ def make_github_source(package):
     """
     name = package["name"]
     version = package["version"]
-    url = package["repository"]
+    url = package.get("repository")
+    if not url:
+        return []
     parts = urllib.parse.urlparse(url)
     if parts.netloc == "github.com" and parts.scheme == "https":
         url += f"/archive/v{version}.tar.gz"

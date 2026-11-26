@@ -64,6 +64,9 @@ class MakePkgbuildOutputTest(unittest.TestCase):
     def test_no_license(self):
         self.check_output("demo-nolicense", "expected-nolicense.PKGBUILD")
 
+    def test_no_repository(self):
+        self.check_output("demo-core", "expected-core.PKGBUILD")
+
 
 if __name__ == "__main__":
     unittest.main()
