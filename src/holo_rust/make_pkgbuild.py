@@ -253,7 +253,7 @@ def print_pkgbuild(fp, manifest, sources, shas, redirects):
     )
 
     print_shell_list(fp, "makedepends", ["cargo", "holo-rust-packaging-tools"])
-    print(f"license=('{crate_license}')", file=fp)
+    print_shell_list(fp, "license", [crate_license] if crate_license else [])
 
     print_shell_list(fp, "sha256sums", shas)
 

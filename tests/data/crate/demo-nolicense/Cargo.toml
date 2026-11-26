@@ -1,0 +1,6 @@
+[package]
+name = "demo-nolicense"
+version = "0.2.0"
+# No license.
+repository = "https://github.com/example/demo-nolicense"
+edition = "2024"
