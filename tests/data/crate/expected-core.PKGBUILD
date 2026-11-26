@@ -12,7 +12,7 @@ source=('gitdep-a-0.1.0.tar.gz::https://github.com/example/gitdeps/archive/1a2b3
         'memchr-2.8.3.tar.gz::https://static.crates.io/crates/memchr/2.8.3/download')
 makedepends=('cargo'
              'holo-rust-packaging-tools')
-license=()
+license=('MIT')
 sha256sums=('f5464f3d1a0c6c7f8218278513b286dc5f38eac6052b81005c5f7c6edc4fdc13'
             '9241d4d2acb59b46e426073a2c86c777d2f29abe9b081446ada85705a5b00765'
             '78a602fe962f17bc78c1c7f02b1ad2976e8858e9e211ccd4bc076d3d26d66376'

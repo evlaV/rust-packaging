@@ -34,7 +34,7 @@ def fake_cargo_metadata(cmd, **kwargs):
         {"name": p["name"], "version": p["version"], "source": p.get("source")}
         for p in packages
     ]
-    return json.dumps({"packages": metadata}).encode()
+    return json.dumps({"packages": metadata, "workspace_root": DATA}).encode()
 
 
 class MakePkgbuildOutputTest(unittest.TestCase):

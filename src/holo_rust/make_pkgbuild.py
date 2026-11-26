@@ -324,6 +324,14 @@ def process_crate(target, fp, verbose=True):
             package["name"] = os.path.basename(os.path.abspath(target))
 
         m = get_metadata(target)
+
+        # Take fields set with `<field>.workspace = true` from the workspace root
+        root = parse_manifest(os.path.join(m["workspace_root"], "Cargo.toml"))
+        inherited = root.get("workspace", {}).get("package", {})
+        for key, value in package.items():
+            if value == {"workspace": True}:
+                package[key] = inherited.get(key)
+
         sources = make_github_source(package)
         dep_sources, redirects = get_locked_sources(m)
         sources.extend(dep_sources)
