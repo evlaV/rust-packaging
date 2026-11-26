@@ -67,6 +67,9 @@ class MakePkgbuildOutputTest(unittest.TestCase):
     def test_no_repository(self):
         self.check_output("demo-core", "expected-core.PKGBUILD")
 
+    def test_workspace_root(self):
+        self.check_output(".", "expected-root.PKGBUILD")
+
 
 if __name__ == "__main__":
     unittest.main()
