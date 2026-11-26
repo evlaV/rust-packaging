@@ -164,7 +164,7 @@ def generate_shas(sources, verbose=True):
             sys.stderr.flush()
         with tempfile.TemporaryDirectory() as td:
             subprocess.check_call(
-                ["curl", "-s", "-L", "-o", os.path.join(td, tarfile), url]
+                ["curl", "-s", "-S", "-f", "-L", "-o", os.path.join(td, tarfile), url]
             )
             h = hashlib.sha256()
             with open(os.path.join(td, tarfile), "rb") as fp:
