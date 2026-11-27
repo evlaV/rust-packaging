@@ -18,7 +18,6 @@ from unittest import mock
 from holo_rust import make_pkgbuild
 
 DATA = os.path.join(os.path.dirname(__file__), "data", "crate")
-EXPECTED = os.path.join(DATA, "expected.PKGBUILD")
 
 
 def fake_curl(cmd, **kwargs):
@@ -39,7 +38,8 @@ def fake_cargo_metadata(cmd, **kwargs):
 
 
 class MakePkgbuildOutputTest(unittest.TestCase):
-    def test_output(self):
+    def check_output(self, target, expected):
+        """Run the tool on DATA/target and compare with DATA/expected"""
         out = io.StringIO()
         with (
             mock.patch.object(make_pkgbuild.subprocess, "check_call", fake_curl),
@@ -47,15 +47,19 @@ class MakePkgbuildOutputTest(unittest.TestCase):
                 make_pkgbuild.subprocess, "check_output", fake_cargo_metadata
             ),
         ):
-            make_pkgbuild.process_crate(os.path.join(DATA, "demo"), out, verbose=False)
+            make_pkgbuild.process_crate(os.path.join(DATA, target), out, verbose=False)
 
+        expected = os.path.join(DATA, expected)
         if os.environ.get("UPDATE_EXPECTED"):
-            with open(EXPECTED, "w", encoding="utf-8") as fp:
+            with open(expected, "w", encoding="utf-8") as fp:
                 fp.write(out.getvalue())
 
-        with open(EXPECTED, encoding="utf-8") as fp:
+        with open(expected, encoding="utf-8") as fp:
             self.maxDiff = None
             self.assertEqual(out.getvalue(), fp.read())
+
+    def test_output(self):
+        self.check_output("demo", "expected.PKGBUILD")
 
 
 if __name__ == "__main__":
