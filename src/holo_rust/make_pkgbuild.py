@@ -6,7 +6,6 @@ for crates that produce binaries, rather than libraries.
 
 import argparse
 import hashlib
-import json
 import os
 import subprocess
 import sys
@@ -20,34 +19,52 @@ class UnhandledSource(Exception):
     support for."""
 
 
-def get_metadata(package_directory):
-    """Use cargo to obtain the v1 metadata for a given Rust workspace"""
-
+def get_workspace_root(package_directory):
+    """Use cargo to find the workspace root, where Cargo.lock is"""
     output = subprocess.check_output(
-        ["cargo", "metadata", "--locked", "--all-features", "--format-version=1"],
+        ["cargo", "locate-project", "--workspace", "--message-format", "plain"],
+        cwd=package_directory,
+        text=True,
+    )
+    return os.path.dirname(output.strip())
+
+
+def check_lockfile(package_directory):
+    """Use cargo to check that Cargo.lock matches Cargo.toml
+
+    --locked makes cargo strictly adhere to the versions in Cargo.lock
+    and fail instead of updating it, and --workspace keeps it from
+    trying to update the dependencies. So this fails only if Cargo.lock
+    is missing or no longer matches Cargo.toml.
+    """
+    subprocess.check_call(
+        ["cargo", "update", "--workspace", "--locked", "--quiet"],
         cwd=package_directory,
     )
 
-    return json.loads(output)
 
-
-def get_locked_sources(metadata):
-    """Obtain the rust package sources out of metadata
+def get_locked_sources(lockfile):
+    """Obtain the rust package sources out of a Cargo.lock
 
     This refers to the locations from which Rust packages should be
     obtained, not Rust source code itself. The result is a list of
-    pairs of tarfiles and URLs from which to download them.
+    (tarfile, URL, sha256sum) entries. The sha256sum is the checksum
+    Cargo.lock records for crates.io crates, or None when it has none
+    (git sources), so that the source is downloaded to compute it.
 
     We currently support only two source types:
     - crates.io
     - git sources hosted on github.com
     """
+    with open(lockfile, "rb") as fp:
+        lock = tomllib.load(fp)
+
     entries = []
     redirects = set()
-    for pkg in metadata.get("packages", []):
+    for pkg in lock.get("package", []):
         name = pkg["name"]
         version = pkg["version"]
-        source = pkg["source"]
+        source = pkg.get("source")
 
         if source is None:
             continue
@@ -61,6 +78,7 @@ def get_locked_sources(metadata):
                     (
                         f"{name}-{version}.tar.gz",
                         f"https://static.crates.io/crates/{name}/{version}/download",
+                        pkg.get("checksum"),
                     )
                 )
                 redirects.add(("crates-io", ()))
@@ -75,6 +93,7 @@ def get_locked_sources(metadata):
                     (
                         f"{name}-{version}.tar.gz",
                         f"https://github.com{parts.path}/archive/{parts.fragment}.tar.gz",
+                        None,
                     )
                 )
                 redirects.add(
@@ -118,13 +137,14 @@ def get_locked_sources(metadata):
             )
 
     mapped = {}
-    for tarfile, url in entries:
-        mapped.setdefault(url, []).append(tarfile)
+    for tarfile, url, sha in entries:
+        mapped.setdefault(url, []).append((tarfile, sha))
 
     entries = []
     for url, tarfiles in mapped.items():
         tarfiles.sort()
-        entries.append((tarfiles[0], url))
+        tarfile, sha = tarfiles[0]
+        entries.append((tarfile, url, sha))
 
     redirects = list(redirects)
     redirects.sort()
@@ -147,7 +167,7 @@ def make_github_source(package):
     parts = urllib.parse.urlparse(url)
     if parts.netloc == "github.com" and parts.scheme == "https":
         url += f"/archive/v{version}.tar.gz"
-        return [(f"{name}-{version}.tar.gz", url)]
+        return [(f"{name}-{version}.tar.gz", url, None)]
     return []
 
 
@@ -155,12 +175,16 @@ def generate_shas(sources, verbose=True):
     """Pull list of sources and SHA256 them.
 
     This is done to automatically populate the sha256sums array in the
-    resulting PKGBUILD. If verbose is set, there will be some progress
-    output (since downloading and sha256 summing every dependency can
-    be quite time consuming).
+    resulting PKGBUILD. Sources with a known sha256sum (crates.io crates,
+    from Cargo.lock) are not downloaded. If verbose is set, there will be
+    some progress output (since downloading and sha256 summing can be
+    quite time consuming).
     """
     shas = []
-    for tarfile, url in sources:
+    for tarfile, url, sha in sources:
+        if sha is not None:
+            shas.append(sha)
+            continue
         if verbose:
             print(f"Downloading {tarfile} from {url}", file=sys.stderr)
             sys.stderr.flush()
@@ -249,7 +273,7 @@ def print_pkgbuild(fp, pkg, sources, shas, redirects):
     print_shell_list(
         fp,
         "source",
-        [f"{tf}::{url}" for tf, url in sources],
+        [f"{tf}::{url}" for tf, url, _ in sources],
     )
 
     print_shell_list(fp, "makedepends", ["cargo", "holo-rust-packaging-tools"])
@@ -323,17 +347,19 @@ def process_crate(target, fp, verbose=True):
             package = dict(manifest.get("workspace", {}).get("package", {}))
             package["name"] = os.path.basename(os.path.abspath(target))
 
-        m = get_metadata(target)
+        workspace = get_workspace_root(target)
+        check_lockfile(target)
 
         # Take fields set with `<field>.workspace = true` from the workspace root
-        root = parse_manifest(os.path.join(m["workspace_root"], "Cargo.toml"))
+        root = parse_manifest(os.path.join(workspace, "Cargo.toml"))
         inherited = root.get("workspace", {}).get("package", {})
         for key, value in package.items():
             if value == {"workspace": True}:
                 package[key] = inherited.get(key)
 
         sources = make_github_source(package)
-        dep_sources, redirects = get_locked_sources(m)
+        lockfile = os.path.join(workspace, "Cargo.lock")
+        dep_sources, redirects = get_locked_sources(lockfile)
         sources.extend(dep_sources)
 
         shas = generate_shas(sources, verbose)
