@@ -140,8 +140,10 @@ def make_github_source(package):
     this.
     """
     name = package["name"]
-    version = package["version"]
-    url = package["repository"]
+    version = package.get("version")
+    url = package.get("repository")
+    if not url or not version:
+        return []
     parts = urllib.parse.urlparse(url)
     if parts.netloc == "github.com" and parts.scheme == "https":
         url += f"/archive/v{version}.tar.gz"
@@ -164,7 +166,7 @@ def generate_shas(sources, verbose=True):
             sys.stderr.flush()
         with tempfile.TemporaryDirectory() as td:
             subprocess.check_call(
-                ["curl", "-s", "-L", "-o", os.path.join(td, tarfile), url]
+                ["curl", "-s", "-S", "-f", "-L", "-o", os.path.join(td, tarfile), url]
             )
             h = hashlib.sha256()
             with open(os.path.join(td, tarfile), "rb") as fp:
@@ -205,7 +207,7 @@ def print_shell_list(fp, var, values):
     print(f"{pad}'{values[-1]}')", file=fp)
 
 
-def print_pkgbuild(fp, manifest, sources, shas, redirects):
+def print_pkgbuild(fp, pkg, sources, shas, redirects):
     """Print a PKGBUILD to stdout
 
     This is not a complete PKGBUILD, because the `package()`
@@ -213,7 +215,7 @@ def print_pkgbuild(fp, manifest, sources, shas, redirects):
     sources and shasums.
 
     The arguments are:
-    - `manifest`: The parsed Cargo.toml file
+    - `pkg`: The [package] table of the parsed Cargo.toml file
     - `sources`: The sources parsed from the metadata
     - `shas`: A matching array of sha256sums.
     - `redirects`: The source replacements needed during build to use
@@ -225,13 +227,11 @@ def print_pkgbuild(fp, manifest, sources, shas, redirects):
     print("# and then manually merge the resulting PKGBUILD with this file.", file=fp)
     print(file=fp)
 
-    pkg = manifest.get("package", {})
-
     for author in pkg.get("authors", []):
         print(f"# Maintainer (upstream): {author}", file=fp)
 
     name = pkg["name"]
-    version = pkg["version"]
+    version = pkg.get("version", "")
     desc = pkg.get("description")
     homepage = pkg.get("homepage")
     crate_license = pkg.get("license")
@@ -253,7 +253,7 @@ def print_pkgbuild(fp, manifest, sources, shas, redirects):
     )
 
     print_shell_list(fp, "makedepends", ["cargo", "holo-rust-packaging-tools"])
-    print(f"license=('{crate_license}')", file=fp)
+    print_shell_list(fp, "license", [crate_license] if crate_license else [])
 
     print_shell_list(fp, "sha256sums", shas)
 
@@ -316,14 +316,29 @@ def process_crate(target, fp, verbose=True):
     try:
         manifest = parse_manifest(os.path.join(target, "Cargo.toml"))
 
+        package = manifest.get("package")
+        if package is None:
+            # A workspace root has no [package]: take [workspace.package]
+            # and name the package after its directory
+            package = dict(manifest.get("workspace", {}).get("package", {}))
+            package["name"] = os.path.basename(os.path.abspath(target))
+
         m = get_metadata(target)
-        sources = make_github_source(manifest["package"])
+
+        # Take fields set with `<field>.workspace = true` from the workspace root
+        root = parse_manifest(os.path.join(m["workspace_root"], "Cargo.toml"))
+        inherited = root.get("workspace", {}).get("package", {})
+        for key, value in package.items():
+            if value == {"workspace": True}:
+                package[key] = inherited.get(key)
+
+        sources = make_github_source(package)
         dep_sources, redirects = get_locked_sources(m)
         sources.extend(dep_sources)
 
         shas = generate_shas(sources, verbose)
 
-        print_pkgbuild(fp, manifest, sources, shas, redirects)
+        print_pkgbuild(fp, package, sources, shas, redirects)
     except UnhandledSource as e:
         print(f"Error processing {target}: {e}", file=sys.stderr)
         sys.exit(1)

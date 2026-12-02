@@ -6,7 +6,7 @@ applications in the approved way.
 To use, invoke:
 
 ```bash
-holo-rust-make-pkgbuild path/to/crate/source > PKGBUILD
+holo-make-rust-pkgbuild path/to/crate/source > PKGBUILD
 ```
  
 This will yield a stub PKGBUILD in the current directory. You'll need to
@@ -20,7 +20,7 @@ complete it with any missing details, but it will contain:
    - description
    - makedepends
 - a complete `prepare()` function to process the sources (using
-  `holo-rust-vendor-sources`, which is also in this repo).
+  `holo-vendor-rust-sources`, which is also in this repo).
 - a minimal `build()` function, which you may need to extend.
 - a no-op `package()` function that you will need to complete.
 
