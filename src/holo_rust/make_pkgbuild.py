@@ -124,7 +124,7 @@ def get_locked_sources(lockfile):
                                     )
                                 ),
                             ),
-                            ("rev", urllib.parse.parse_qs(parts.query)["rev"][0]),
+                            *urllib.parse.parse_qsl(parts.query),
                         ),
                     )
                 )

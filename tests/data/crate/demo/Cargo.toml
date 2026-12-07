@@ -16,8 +16,11 @@ demo-core = { path = "../demo-core" }
 # Two crates from one git repository and commit: a single source.
 gitdep-a = { git = "https://github.com/example/gitdeps", rev = "1a2b3c4" }
 gitdep-b = { git = "https://github.com/example/gitdeps", rev = "1a2b3c4" }
-# A crate from a second git repository: its own source.
-gitdep-c = { git = "https://github.com/example/otherdeps", rev = "2b3c4d5" }
+# Crates from other git repositories, by branch and by default branch:
+# each its own source.
+gitdep-c = { git = "https://github.com/example/otherdeps", branch = "main" }
+gitdep-d = { git = "https://github.com/example/thirddeps" }
+gitdep-e = { git = "https://github.com/example/tagdeps", tag = "v0.1.0+3" }
 # crates.io crates.
 itoa = "1"
 memchr = "2"
