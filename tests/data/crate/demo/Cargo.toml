@@ -2,7 +2,7 @@
 name = "demo"
 version = "1.2.3"
 authors = ["Author <author@example.com>"]
-description = "Demo crate for holo-make-rust-pkgbuild tests"
+description = "Demo crate for holo-make-rust-pkgbuild's tests"
 homepage = "https://example.com/demo"
 repository = "https://github.com/example/demo"
 license = "MIT"

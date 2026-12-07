@@ -7,7 +7,7 @@ pkgname=demo
 pkgver=1.2.3
 pkgrel=1
 arch=('i686' 'pentium4' 'x86_64' 'arm' 'armv7h' 'armv6h' 'aarch64')
-pkgdesc='Demo crate for holo-make-rust-pkgbuild tests'
+pkgdesc='Demo crate for holo-make-rust-pkgbuild'"'"'s tests'
 url='https://example.com/demo'
 source=('demo-1.2.3.tar.gz::https://github.com/example/demo/archive/v1.2.3.tar.gz'
         'gitdep-a-0.1.0.tar.gz::https://github.com/example/gitdeps/archive/1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b.tar.gz'

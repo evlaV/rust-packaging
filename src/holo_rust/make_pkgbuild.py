@@ -7,6 +7,7 @@ for crates that produce binaries, rather than libraries.
 import argparse
 import hashlib
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -266,7 +267,7 @@ def print_pkgbuild(fp, pkg, sources, shas, redirects):
         "arch=('i686' 'pentium4' 'x86_64' 'arm' 'armv7h' 'armv6h' 'aarch64')", file=fp
     )
     if desc:
-        print(f"pkgdesc='{desc}'", file=fp)
+        print(f"pkgdesc={shlex.quote(desc)}", file=fp)
     if homepage:
         print(f"url='{homepage}'", file=fp)
 
