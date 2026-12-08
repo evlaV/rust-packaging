@@ -9,3 +9,4 @@ description = "Packaging tools for Rust in Holo"
 [project.scripts]
 holo-vendor-rust-sources = "holo_rust.vendor_sources:main"
 holo-make-rust-pkgbuild = "holo_rust.make_pkgbuild:main"
+holo-updrustcrates = "holo_rust.updrustcrates:main"
