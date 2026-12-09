@@ -1,7 +1,7 @@
 """
 Output test for holo-make-rust-pkgbuild.
 
-Runs the tool on data/crate/demo and compares its output with
+Runs the tool on data/crate and compares its output with
 data/crate/expected.PKGBUILD. cargo and curl are faked, so it runs offline.
 
 Run with UPDATE_EXPECTED=1 to regenerate expected.PKGBUILD after an
@@ -9,9 +9,8 @@ intended change to the output.
 """
 
 import io
-import json
 import os
-import tomllib
+import subprocess
 import unittest
 from unittest import mock
 
@@ -26,26 +25,14 @@ def fake_curl(cmd, **kwargs):
         fp.write(f"fake download of {cmd[-1]}")
 
 
-def fake_cargo_metadata(cmd, **kwargs):
-    """Fake cargo metadata: return the packages in Cargo.lock"""
-    with open(os.path.join(DATA, "Cargo.lock"), "rb") as fp:
-        packages = tomllib.load(fp)["package"]
-    metadata = [
-        {"name": p["name"], "version": p["version"], "source": p.get("source")}
-        for p in packages
-    ]
-    return json.dumps({"packages": metadata, "workspace_root": DATA}).encode()
-
-
 class MakePkgbuildOutputTest(unittest.TestCase):
-    def check_output(self, target, expected):
+    def check_output(self, target, expected, lock_error=None):
         """Run the tool on DATA/target and compare with DATA/expected"""
         out = io.StringIO()
         with (
             mock.patch.object(make_pkgbuild.subprocess, "check_call", fake_curl),
-            mock.patch.object(
-                make_pkgbuild.subprocess, "check_output", fake_cargo_metadata
-            ),
+            mock.patch.object(make_pkgbuild, "get_workspace_root", return_value=DATA),
+            mock.patch.object(make_pkgbuild, "check_lockfile", side_effect=lock_error),
         ):
             make_pkgbuild.process_crate(os.path.join(DATA, target), out, verbose=False)
 
@@ -69,6 +56,11 @@ class MakePkgbuildOutputTest(unittest.TestCase):
 
     def test_workspace_root(self):
         self.check_output(".", "expected-root.PKGBUILD")
+
+    def test_lock_mismatch(self):
+        error = subprocess.CalledProcessError(101, "cargo")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.check_output("demo", "expected.PKGBUILD", lock_error=error)
 
 
 if __name__ == "__main__":
