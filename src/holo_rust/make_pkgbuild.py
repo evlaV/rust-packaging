@@ -69,7 +69,7 @@ def get_locked_sources(lockfile):
         if source is None:
             continue
 
-        kind, url = source.split("+", maxsplit=2)
+        kind, url = source.split("+", maxsplit=1)
 
         if kind == "registry":
             if url == "https://github.com/rust-lang/crates.io-index":
