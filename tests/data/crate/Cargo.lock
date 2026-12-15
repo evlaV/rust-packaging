@@ -10,6 +10,8 @@ dependencies = [
  "gitdep-a",
  "gitdep-b",
  "gitdep-c",
+ "gitdep-d",
+ "gitdep-e",
  "itoa",
  "memchr",
 ]
@@ -35,7 +37,17 @@ source = "git+https://github.com/example/gitdeps?rev=1a2b3c4#1a2b3c4d5e6f7a8b9c0
 [[package]]
 name = "gitdep-c"
 version = "0.3.0"
-source = "git+https://github.com/example/otherdeps?rev=2b3c4d5#2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c"
+source = "git+https://github.com/example/otherdeps?branch=main#2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c"
+
+[[package]]
+name = "gitdep-d"
+version = "0.4.0"
+source = "git+https://github.com/example/thirddeps#3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d"
+
+[[package]]
+name = "gitdep-e"
+version = "0.5.0"
+source = "git+https://github.com/example/tagdeps?tag=v0.1.0%2B3#4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e"
 
 [[package]]
 name = "itoa"
