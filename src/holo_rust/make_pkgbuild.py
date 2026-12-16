@@ -7,6 +7,7 @@ for crates that produce binaries, rather than libraries.
 import argparse
 import hashlib
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -69,7 +70,7 @@ def get_locked_sources(lockfile):
         if source is None:
             continue
 
-        kind, url = source.split("+", maxsplit=2)
+        kind, url = source.split("+", maxsplit=1)
 
         if kind == "registry":
             if url == "https://github.com/rust-lang/crates.io-index":
@@ -123,7 +124,7 @@ def get_locked_sources(lockfile):
                                     )
                                 ),
                             ),
-                            ("rev", urllib.parse.parse_qs(parts.query)["rev"][0]),
+                            *urllib.parse.parse_qsl(parts.query),
                         ),
                     )
                 )
@@ -266,7 +267,7 @@ def print_pkgbuild(fp, pkg, sources, shas, redirects):
         "arch=('i686' 'pentium4' 'x86_64' 'arm' 'armv7h' 'armv6h' 'aarch64')", file=fp
     )
     if desc:
-        print(f"pkgdesc='{desc}'", file=fp)
+        print(f"pkgdesc={shlex.quote(desc)}", file=fp)
     if homepage:
         print(f"url='{homepage}'", file=fp)
 
@@ -319,7 +320,7 @@ build () {
     export CARGO_PROFILE_RELEASE_LTO=off
   fi
 
-  cargo build --offline --features "${_features:-}" --release --target-dir target
+  cargo build --frozen --features "${_features:-}" --release --target-dir target
 }
 
 package() {

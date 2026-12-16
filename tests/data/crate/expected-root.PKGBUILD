@@ -8,6 +8,8 @@ pkgrel=1
 arch=('i686' 'pentium4' 'x86_64' 'arm' 'armv7h' 'armv6h' 'aarch64')
 source=('gitdep-a-0.1.0.tar.gz::https://github.com/example/gitdeps/archive/1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b.tar.gz'
         'gitdep-c-0.3.0.tar.gz::https://github.com/example/otherdeps/archive/2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c.tar.gz'
+        'gitdep-d-0.4.0.tar.gz::https://github.com/example/thirddeps/archive/3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d.tar.gz'
+        'gitdep-e-0.5.0.tar.gz::https://github.com/example/tagdeps/archive/4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e.tar.gz'
         'itoa-1.0.18.tar.gz::https://static.crates.io/crates/itoa/1.0.18/download'
         'memchr-2.8.3.tar.gz::https://static.crates.io/crates/memchr/2.8.3/download')
 makedepends=('cargo'
@@ -15,6 +17,8 @@ makedepends=('cargo'
 license=('MIT')
 sha256sums=('f5464f3d1a0c6c7f8218278513b286dc5f38eac6052b81005c5f7c6edc4fdc13'
             '9241d4d2acb59b46e426073a2c86c777d2f29abe9b081446ada85705a5b00765'
+            '0c6939a307d57cb7fcb57b533758549ed40875aed5034da7b960056ac5f02728'
+            '1235c6d58d8f14ba3199033057f8c75c8d2da05501444191861909fc95d1f985'
             '8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682'
             'cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98')
 
@@ -37,9 +41,18 @@ prepare() {
     rev = "1a2b3c4"
     replace-with = "vendored-sources"
 
-    [source."git+https://github.com/example/otherdeps?rev=2b3c4d5"]
+    [source."git+https://github.com/example/otherdeps?branch=main"]
     git = "https://github.com/example/otherdeps"
-    rev = "2b3c4d5"
+    branch = "main"
+    replace-with = "vendored-sources"
+
+    [source."git+https://github.com/example/tagdeps?tag=v0.1.0%2B3"]
+    git = "https://github.com/example/tagdeps"
+    tag = "v0.1.0+3"
+    replace-with = "vendored-sources"
+
+    [source."git+https://github.com/example/thirddeps"]
+    git = "https://github.com/example/thirddeps"
     replace-with = "vendored-sources"
 
     [source.vendored-sources]
@@ -54,7 +67,7 @@ build () {
     export CARGO_PROFILE_RELEASE_LTO=off
   fi
 
-  cargo build --offline --features "${_features:-}" --release --target-dir target
+  cargo build --frozen --features "${_features:-}" --release --target-dir target
 }
 
 package() {
