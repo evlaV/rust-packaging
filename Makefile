@@ -3,7 +3,7 @@
 all: build
 
 check:
-	PYTHONPATH=src python -m unittest discover -s tests
+	PYTHONPATH=src python -m unittest discover -v -s tests
 
 build: $(SOURCES)
 	python -m build --wheel --no-isolation

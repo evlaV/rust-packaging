@@ -9,3 +9,8 @@ description = "Packaging tools for Rust in Holo"
 [project.scripts]
 holo-vendor-rust-sources = "holo_rust.vendor_sources:main"
 holo-make-rust-pkgbuild = "holo_rust.make_pkgbuild:main"
+
+[tool.ruff.lint]
+# flake8 (E, F) and isort (I)
+# https://astral.sh/blog/ruff-v0.16.0
+select = ["E4", "E7", "E9", "F", "I"]

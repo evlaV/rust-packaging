@@ -1,0 +1,24 @@
+stages:
+  - lint
+  - test
+
+default:
+  tags:
+    - x86_64-linux-kvm-docker
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/archlinux:base-devel
+
+lint:ruff:
+  stage: lint
+  needs: []
+  before_script:
+    - pacman -Syu --needed --noconfirm --noprogressbar ruff
+  script:
+    - ruff check
+    - ruff format --check --diff
+
+test:arch:
+  stage: test
+  before_script:
+    - pacman -Syu --needed --noconfirm --noprogressbar python
+  script:
+    - make check
